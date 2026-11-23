@@ -56,7 +56,10 @@ ShellRoot {
         id: lock
         locked: true
         // ponytail: lockedChanged после locked = false не приходит (quickshell 0.3.2), а secure падает — выходим по нему
-        onSecureChanged: if (!secure) Qt.quit()
+        onSecureChanged: if (!secure) {
+            Quickshell.execDetached(["sh", "-c", "sleep 0.05; hyprctl eval 'local m = hl.get_active_monitor(); if not m then return end; local t = (m.transform % 2) == 1; local w = (t and m.height or m.width) / m.scale; local h = (t and m.width or m.height) / m.scale; hl.dispatch(hl.dsp.cursor.move({ x = math.floor(m.x + w / 2), y = math.floor(m.y + h / 2) }))'"]);
+            Qt.quit();
+        }
 
         LockSurface { auth: gate; layout: shell.layout }
     }

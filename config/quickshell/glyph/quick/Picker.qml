@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Bluetooth
+import Quickshell.Io
 import Quickshell.Networking
 import qs
 import qs.components
@@ -20,7 +21,19 @@ Rectangle {
 
     property var ask: null // сеть, которой нужен пароль
     property string err
+    property string btBusyAddr: ""
     onKindChanged: { ask = null; err = ""; }
+
+    Process {
+        id: btPairProc
+        property string lastOut: ""
+        stdout: StdioCollector { onStreamFinished: btPairProc.lastOut = text.trim() }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) btPairProc.lastOut = text.trim() }
+        onExited: code => {
+            root.btBusyAddr = "";
+            if (code !== 0 && btPairProc.lastOut) root.err = btPairProc.lastOut.split("\n").pop();
+        }
+    }
     // пароль ушёл — фокус обратно на панель, чтобы Esc закрывал её
     onAskChanged: if (!ask && pw.activeFocus) root.forceActiveFocus()
 
@@ -49,7 +62,14 @@ Rectangle {
         err = "";
         if (!isWifi) {
             if (o.pairing) return o.cancelPair();
-            if (!o.paired) { o.trusted = true; return o.pair(); }
+            if (!o.paired) {
+                if (btPairProc.running) return;
+                btBusyAddr = o.address;
+                btPairProc.lastOut = "";
+                btPairProc.command = ["sh", "-c", 'bluetoothctl trust "$1" >/dev/null 2>&1; timeout 12 bluetoothctl connect "$1" || (timeout 12 bluetoothctl pair "$1" && timeout 12 bluetoothctl connect "$1")', "sh", o.address];
+                btPairProc.running = true;
+                return;
+            }
             return o.connected ? o.disconnect() : o.connect();
         }
         if (o.connected) return portal ? Qt.openUrlExternally("http://neverssl.com") : o.disconnect();
@@ -98,7 +118,7 @@ Rectangle {
                 required property var modelData
                 readonly property var o: modelData
                 readonly property bool on: o.connected
-                readonly property bool busy: root.isWifi ? o.stateChanging : o.pairing || o.state === BluetoothDeviceState.Connecting || o.state === BluetoothDeviceState.Disconnecting
+                readonly property bool busy: root.isWifi ? o.stateChanging : o.pairing || o.address === root.btBusyAddr || o.state === BluetoothDeviceState.Connecting || o.state === BluetoothDeviceState.Disconnecting
                 width: list.width
                 height: 56
                 radius: Theme.corner(28)

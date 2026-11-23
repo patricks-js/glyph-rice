@@ -54,6 +54,9 @@ if status is-interactive
     # Fixes "Error opening terminal: xterm-kitty" when using kitty ssh
     alias ssh='kitten ssh'
 
+    # Distrobox work environment
+    alias dot8='distrobox enter -nw dot8'
+
     function mark_prompt_start --on-event fish_prompt
         echo -en "\e]133;A\e\\"
     end

@@ -149,8 +149,8 @@ Singleton {
         if (vpnBusy) return;
         vpnBusy = true;
         nbToggle.command = vpn
-            ? ["netbird", "down"]
-            : (vpnUrl ? ["netbird", "up", "--management-url", vpnUrl] : ["netbird", "up"]);
+            ? ["/home/patrick/.local/bin/netbird-vpn", "down"]
+            : (vpnUrl ? ["/home/patrick/.local/bin/netbird-vpn", "up", "--management-url", vpnUrl] : ["/home/patrick/.local/bin/netbird-vpn", "up"]);
         nbToggle.running = true;
     }
 
@@ -177,11 +177,11 @@ Singleton {
                 try {
                     const j = JSON.parse(text);
                     root.vpnInstalled = true;
-                    root.vpn = j.localPeerState?.state === "Connected";
-                    root.vpnIp = j.localPeerState?.netbirdIp ?? "";
-                    root.vpnFqdn = j.localPeerState?.fqdn ?? "";
-                    root.vpnMgmt = j.managementState?.url ?? "";
-                    root.vpnMgmtConnected = !!j.managementState?.connected;
+                    root.vpn = (j.daemonStatus ?? j.localPeerState?.state) === "Connected";
+                    root.vpnIp = j.netbirdIp ?? j.localPeerState?.netbirdIp ?? "";
+                    root.vpnFqdn = j.fqdn ?? j.localPeerState?.fqdn ?? "";
+                    root.vpnMgmt = j.management?.url ?? j.managementState?.url ?? "";
+                    root.vpnMgmtConnected = !!(j.management?.connected ?? j.managementState?.connected);
                     root.vpnPeers = (j.peers?.details ?? []).slice().sort((a, b) => {
                         const ca = a.status === "Connected" ? 0 : 1;
                         const cb = b.status === "Connected" ? 0 : 1;

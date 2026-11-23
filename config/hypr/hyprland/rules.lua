@@ -56,9 +56,17 @@ hl.window_rule({ match = { tag = "opaque_app" }, opaque = true })
 -- Sized & Centered Floaters
 hl.window_rule({ match = { class = "org.quickshell", title = "Rice" }, float = true, center = true }) -- переключатель шеллов
 hl.window_rule({ match = { class = "kitty", title = "nmtui" }, tag = "+float_60_70" })
-hl.window_rule({ match = { class = "org.pulseaudio.pavucontrol|yad-icon-browser|org.gnome.Nautilus" }, tag = "+float_60_70" })
+hl.window_rule({ match = { class = "org.pulseaudio.pavucontrol|yad-icon-browser" }, tag = "+float_60_70" })
+hl.window_rule({ match = { class = "org.gnome.Nautilus" }, tag = "+float_40_70" })
 hl.window_rule({ match = { class = "org.gnome.Settings" }, tag = "+float_70_80" })
 hl.window_rule({ match = { class = "nwg-look" }, tag = "+float_50_60" })
+
+hl.window_rule({
+    match  = { tag = "float_40_70" },
+    float  = true,
+    size   = "(monitor_w*0.4) (monitor_h*0.7)",
+    center = true,
+})
 
 hl.window_rule({
     match  = { tag = "float_60_70" },
@@ -125,7 +133,7 @@ hl.window_rule({
 hl.window_rule({ match = { class = "btop" }, workspace = "special:sysmon" })
 hl.window_rule({
     match     = {
-        class = "feishin|Spotify|Supersonic|Cider|com.github.th_ch.youtube_music|Plexamp|com-maxrave-simpmusic-MainKt",
+        class = "feishin|Spotify|Supersonic|Cider|com.github.th_ch.youtube_music|Plexamp|com-maxrave-simpmusic-MainKt|com\\.elianiva\\.meiro|[Mm]eiro",
     },
     workspace = "special:music",
 })

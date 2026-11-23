@@ -16,6 +16,7 @@ WlSessionLockSurface {
     property string layout: "en"
 
     color: Theme.bg
+    onVisibleChanged: if (visible) stage.forceActiveFocus()
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property var en: Qt.locale("en_US")
@@ -27,7 +28,7 @@ WlSessionLockSurface {
     // кольцо загорается волной, поле вырастает из точки. Пароль принят (auth.leaving) — t назад и быстрее, лок снимает lock.qml
     property real t: 0
     Behavior on t { NumberAnimation { duration: root.auth.leaving ? 450 : 1100 } }
-    Component.onCompleted: t = Qt.binding(() => root.auth.leaving ? 0 : 1)
+    Component.onCompleted: { t = Qt.binding(() => root.auth.leaving ? 0 : 1); stage.forceActiveFocus(); }
     function ph(a, b) { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - Math.pow(1 - x, 4); }
     // проверка пароля: по введённым точкам бежит волна
     property real wave: 0
@@ -36,6 +37,9 @@ WlSessionLockSurface {
     Stage {
         id: stage
         focus: true
+
+        HoverHandler { onHoveredChanged: if (hovered) stage.forceActiveFocus() }
+        TapHandler { onTapped: stage.forceActiveFocus() }
 
         Keys.onPressed: e => {
             if (root.auth.leaving) return;

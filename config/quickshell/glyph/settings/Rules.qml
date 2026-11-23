@@ -102,6 +102,7 @@ Singleton {
     // мониторы из hyprctl monitors all — включённые и не зеркала: w × h и rates — текущий режим и его частоты, x, y, lw × lh —
     // где он и сколько в нём логических px (повёрнутый — наоборот)
     property var mons: []
+    property var allMons: []
     // главный — его ставят monScale и refresh (их читает и demonshot): встроенный, даже выключенный (крышка в доке), а нет его —
     // первый. Помнится в store.main моделью (нет её — портом): на десктопе порядок экранов меняется с подключением, а кабель
     // переезжает в другой порт или док — масштаб не должен уйти другому. Старое store.main — имя порта, его тоже ищем
@@ -119,6 +120,16 @@ Singleton {
                 const all = JSON.parse(text);
                 const f = all.find(m => /^(eDP|LVDS|DSI)/.test(m.name)) ?? all.find(m => !m.disabled);
                 root.first = f ? f.model.trim() || f.name : "";
+                root.allMons = all.filter(m => m.mirrorOf === "none").map(m => ({
+                    name: m.name,
+                    model: m.model.trim(),
+                    desc: m.description,
+                    w: m.width,
+                    h: m.height,
+                    scale: m.scale,
+                    hz: Math.round(m.refreshRate),
+                    disabled: !!m.disabled
+                }));
                 root.mons = all.filter(m => !m.disabled && m.mirrorOf === "none").map(m => {
                     const rates = [...new Set(m.availableModes.map(s => /(\d+)x(\d+)@([\d.]+)/.exec(s))
                         .filter(r => r && +r[1] === m.width && +r[2] === m.height).map(r => Math.round(+r[3])))].sort((a, b) => a - b);
@@ -168,6 +179,24 @@ Singleton {
         if (!store.main && first) store.main = first;
         const ms = mons.filter(m => m.name === mon.name || out(m)).sort((a, b) => (b.name === mon.name) - (a.name === mon.name));
         if (ms.length) hypr(ms.map(rule).join("\n"));
+        monReread.restart();
+    }
+    function refreshMonitors() {
+        if (!monProc.running) monProc.running = true;
+    }
+    function setMonitorEnabled(name, enabled) {
+        const m = allMons.find(x => x.name === name);
+        if (!m) return;
+        if (!enabled && mons.length <= 1 && !m.disabled) return;
+        const output = m.model && allMons.filter(x => x.model === m.model).length === 1 && m.desc ? `desc:${m.desc}` : m.name;
+        if (!enabled) {
+            hypr(`hl.monitor({ output = ${JSON.stringify(output)}, disabled = true })`);
+        } else {
+            const o = store.outs[m.model] ?? store.outs[m.name];
+            const pos = o?.pos ? `${o.pos[0]}x${o.pos[1]}` : "auto";
+            const scale = o?.scale || '"auto"';
+            hypr(`hl.monitor({ output = ${JSON.stringify(output)}, mode = "preferred", position = "${pos}", scale = ${scale} })`);
+        }
         monReread.restart();
     }
     // prefs → display: scale (0 — auto) или refresh экрана name. Главному — monScale и refresh, внешнему — outs (place). Масштаб
@@ -287,7 +316,9 @@ Singleton {
     }
     function brightness() { Quickshell.execDetached(["brightnessctl", "-q", "set", store.brightness + "%"]); }
     function night() {
-        Quickshell.execDetached(["sh", "-c", store.night ? `pkill -x hyprsunset; exec hyprsunset -t ${store.warmth}` : "pkill -x hyprsunset"]);
+        Quickshell.execDetached(["sh", "-c", store.night
+            ? `pkill -x hyprsunset; exec hyprsunset -t ${store.warmth}`
+            : "hyprctl hyprsunset identity >/dev/null 2>&1 || { hyprsunset -i >/dev/null 2>&1 & p=$!; sleep 0.2; kill $p 2>/dev/null; }; pkill -x hyprsunset"]);
     }
     property int _nightWindow: -1
     function checkNightSchedule() {

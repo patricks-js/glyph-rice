@@ -41,6 +41,7 @@ PanelWindow {
     property real t: shown ? 1 : 0
     Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
     function open() {
+        Rules.refreshMonitors();
         pickMon = Hyprland.focusedMonitor?.name ?? "";
         shown = true;
         stage.forceActiveFocus();
@@ -967,6 +968,20 @@ PanelWindow {
                     // шаг клавиш яркости: делений на шкалу (Backlight.steps)
                     Pick { anchors.horizontalCenter: parent.horizontalCenter; label: "step"; opts: ["2.5%", "5%", "10%"]; cur: [40, 20, 10].indexOf(Theme.state.briSteps); onPicked: i => Theme.state.briSteps = [40, 20, 10][i] }
                 }
+            }
+            Row {
+                visible: Rules.allMons.length > 0
+                spacing: 16
+                Repeater {
+                    model: Rules.allMons
+                    Toggle {
+                        required property var modelData
+                        text: modelData.name.toLowerCase()
+                        on: !modelData.disabled
+                        onFlip: Rules.setMonitorEnabled(modelData.name, modelData.disabled)
+                    }
+                }
+                Lb { anchors.verticalCenter: parent.verticalCenter; leftPadding: 6; text: "outputs" }
             }
             Row {
                 spacing: 24
