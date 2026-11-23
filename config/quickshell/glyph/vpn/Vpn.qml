@@ -210,6 +210,20 @@ PanelWindow {
                 }
             }
 
+            // kill switch — в углу квадрата кольца; снят порталом — серый замок
+            Rectangle {
+                visible: root.killable
+                x: 36 + 340 - width
+                y: 36 + 340 - height
+                width: 44
+                height: 44
+                radius: 22
+                color: root.killApplied ? Theme.fg : Theme.s2
+                Behavior on color { ColorAnimation { duration: Theme.t } }
+                Icon { anchors.centerIn: parent; text: Theme.state.vpnKill ? "\u{F099D}" : "\u{F099E}"; font.pixelSize: 20; color: root.killApplied ? Theme.ink : Theme.fg }
+                MouseArea { anchors.fill: parent; onClicked: Theme.state.vpnKill = !Theme.state.vpnKill } // не TapHandler: кольцо под ним тоже бы щёлкнуло
+            }
+
             Column {
                 x: 36
                 anchors { bottom: parent.bottom; bottomMargin: 36 }

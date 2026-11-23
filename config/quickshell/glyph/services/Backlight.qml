@@ -85,8 +85,8 @@ Singleton {
     Timer { id: ddcWriteDebounce; interval: 80; onTriggered: root.flushDdc() }
     Timer { id: ddcRescan; interval: 800; onTriggered: if (!ddcDetect.running) ddcDetect.running = true }
 
-    GlobalShortcut { appid: "shell"; name: "briUp"; description: "яркость +"; onPressed: root.step(1) }
-    GlobalShortcut { appid: "shell"; name: "briDown"; description: "яркость −"; onPressed: root.step(-1) }
+    GlobalShortcut { appid: "shell"; name: "briUp"; description: "brightness +"; onPressed: root.step(1) }
+    GlobalShortcut { appid: "shell"; name: "briDown"; description: "brightness −"; onPressed: root.step(-1) }
 
     Connections {
         target: Quickshell

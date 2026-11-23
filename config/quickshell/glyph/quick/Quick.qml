@@ -16,6 +16,7 @@ PanelWindow {
 
     signal powerRequested
     signal settingsRequested
+    signal portalRequested
 
     property bool open: false
     // peeked — открыта наведением на правый край (Hot): клавиатуру не забирает, курсор ушёл с панели — закрывается сама
@@ -109,30 +110,53 @@ PanelWindow {
                         }
                     }
 
-                    Row {
+                    Column {
+                        id: nets
                         width: parent.width
-                        spacing: 12
-                        Pill {
-                            on: Networking.wifiEnabled
-                            icon: on ? "\u{F05A9}" : "\u{F05AA}"
-                            name: "Wi-Fi"
-                            sub: !on ? "off" : (Networking.connectivity === NetworkConnectivity.Portal ? "sign in · " : "") + (root.net?.name ?? "no network")
-                            picked: root.pick === "wifi"
-                            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
-                            onMenu: root.pick = picked ? "" : "wifi"
+                        Row {
+                            id: pills
+                            width: parent.width
+                            spacing: 12
+                            Pill {
+                                on: Networking.wifiEnabled
+                                icon: on ? "\u{F05A9}" : "\u{F05AA}"
+                                name: "Wi-Fi"
+                                sub: !on ? "off" : (Networking.connectivity === NetworkConnectivity.Portal ? "sign in · " : "") + (root.net?.name ?? "no network")
+                                picked: root.pick === "wifi"
+                                onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                                onMenu: root.pick = picked ? "" : "wifi"
+                            }
+                            Pill {
+                                on: root.bt?.enabled ?? false
+                                icon: on ? "\u{F00AF}" : "\u{F00B2}"
+                                name: "Bluetooth"
+                                sub: !on ? "off" : root.btDev?.name ?? "on"
+                                picked: root.pick === "bt"
+                                onClicked: if (root.bt) root.bt.enabled = !root.bt.enabled
+                                onMenu: root.pick = picked ? "" : "bt"
+                            }
                         }
-                        Pill {
-                            on: root.bt?.enabled ?? false
-                            icon: on ? "\u{F00AF}" : "\u{F00B2}"
-                            name: "Bluetooth"
-                            sub: !on ? "off" : root.btDev?.name ?? "on"
-                            picked: root.pick === "bt"
-                            onClicked: if (root.bt) root.bt.enabled = !root.bt.enabled
-                            onMenu: root.pick = picked ? "" : "bt"
+                        // список выезжает высотой, как уведомления. Отступ над ним — внутри: Column вставил бы свой рывком
+                        Item {
+                            width: parent.width
+                            height: picker.open ? picker.height + 16 : 0
+                            Behavior on height { enabled: Rules.moving; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+                            visible: height > 0
+                            clip: true
+                            Picker {
+                                id: picker
+                                y: 16
+                                width: parent.width
+                                kind: root.pick
+                                onTouched: root.pin()
+                                // потолок — экран минус остальная панель (уведомления сожмутся до нуля): шесть сетей не выталкивают шапку за экран
+                                max: stage.height - 28 - 44 - 16 - pills.height
+                                    - col.children.filter(c => c.visible && c !== nets && c !== notes).reduce((s, c) => s + c.height + col.spacing, 0)
+                            }
                         }
                     }
 
-                    Picker { width: parent.width; kind: root.pick; onTouched: root.pin() }
+                    // lista Wi-Fi e Bluetooth com altura animada e scroll
 
                     Grid {
                         width: parent.width
@@ -256,7 +280,8 @@ PanelWindow {
                     ListView {
                         id: notes
                         width: parent.width
-                        height: Math.min(shown, stage.height - 28 - 44 - y)
+                        height: Math.max(0, Math.min(shown, stage.height - 28 - 44 - y))
+                        visible: shown > 0
                         // плавно — по контенту (clear all, dismiss); потолок сразу: Picker или плеер выше не выталкивают шапку за экран
                         property real shown: contentHeight
                         Behavior on shown { enabled: Rules.moving; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }

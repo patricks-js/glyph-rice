@@ -15,7 +15,7 @@ PACMAN=(
     hyprland hypridle hyprsunset hyprpicker xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     sddm quickshell polkit-gnome gnome-keyring geoclue upower xdg-user-dirs
     # áudio, rede, bluetooth
-    pipewire pipewire-pulse pipewire-alsa wireplumber networkmanager bluez bluez-utils power-profiles-daemon
+    pipewire pipewire-pulse pipewire-alsa wireplumber networkmanager bluez bluez-utils blueman power-profiles-daemon
     # utilitários usados pelos binds e pelo shell
     brightnessctl playerctl wl-clipboard cliphist grim slurp swappy imagemagick libvips libqalculate
     gpu-screen-recorder ydotool libnotify trash-cli
@@ -100,7 +100,10 @@ services() {
     systemctl list-unit-files netbird.service &>/dev/null && sudo systemctl enable netbird || true
     systemctl is-enabled -q display-manager.service 2>/dev/null || sudo systemctl enable sddm
     systemctl --user enable pipewire-pulse.socket wireplumber ydotool
-    sudo usermod -aG input,video "$USER"
+    sudo usermod -aG video "$USER" # brightnessctl
+    # ydotool escreve em /dev/uinput: acesso apenas ao usuário da sessão (uaccess), sem grupo input
+    echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
+        | sudo tee /etc/udev/rules.d/70-glyph-uinput.rules >/dev/null
     xdg-user-dirs-update
     if command -v 1password >/dev/null; then
         sudo mkdir -p /etc/1password
@@ -154,7 +157,11 @@ greeter() {
     say "sddm: glyph theme"
     [ -d /usr/share/sddm/themes ] || { say "sddm isn't installed, skipping the theme"; return 0; }
     sudo rm -rf /usr/share/sddm/themes/glyph
-    sudo cp -rLT "$DOTS/config/sddm/glyph" /usr/share/sddm/themes/glyph
+    # без -L: root не идёт по ссылкам из темы — ссылка на /etc/shadow стала бы копией, читаемой всем после chmod.
+    # Единственная своя ссылка, fonts → config/fonts, заменяется самими шрифтами
+    sudo cp -rT "$DOTS/config/sddm/glyph" /usr/share/sddm/themes/glyph
+    sudo rm /usr/share/sddm/themes/glyph/fonts
+    sudo cp -rT "$DOTS/config/fonts" /usr/share/sddm/themes/glyph/fonts
     sudo chmod -R a+rX /usr/share/sddm/themes/glyph
     sudo mkdir -p /etc/sddm.conf.d
     printf '[Theme]\nCurrent=glyph\n\n[General]\nInputMethod=\n' | sudo tee /etc/sddm.conf.d/zz-glyph.conf >/dev/null
