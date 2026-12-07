@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import "bar"
+import "binds"
 import "cal"
 import "clip"
 import "deck"
@@ -21,20 +22,16 @@ ShellRoot {
     id: shell
 
     Launcher { id: launcher }
-    Quick {
-        id: quick
-        onPowerRequested: power.open()
-        onSettingsRequested: prefs.open()
-        onPortalRequested: vpn.requestSignIn()
-    }
+    Quick { id: quick; onPowerRequested: power.open(); onSettingsRequested: prefs.open() }
     Power { id: power }
     Prefs { id: prefs; onWallRequested: walls.open() }
     Glyph {}
     Cal { id: cal }
+    Binds { id: binds }
     Clip { id: clip }
     Deck { id: deck }
     Shot { id: shot }
-    Vpn { id: vpn; wifiNetwork: quick.net }
+    Vpn { id: vpn }
     Walls { id: walls }
 
     Variants {
@@ -102,6 +99,7 @@ ShellRoot {
     Shortcut { name: "pact"; description: "vpn: clash verge"; onPressed: vpn.toggle() }
     Shortcut { name: "clip"; description: "clipboard history"; onPressed: clip.toggle() }
     Shortcut { name: "wall"; description: "wallpapers"; onPressed: walls.toggle() }
+    Shortcut { name: "binds"; description: "window keybinds (Super+/)"; onPressed: binds.toggle() }
     Shortcut { name: "game"; description: "game mode"; onPressed: Rules.store.game = !Rules.store.game }
 
     component Shortcut: GlobalShortcut { appid: "shell" }
