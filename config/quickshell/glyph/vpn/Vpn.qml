@@ -104,9 +104,17 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.scrim
+        color: Theme.isGlass("panels") ? Theme.fade(Theme.bg, 0.42) : Theme.scrim
         opacity: root.t
         MouseArea { anchors.fill: parent; onClicked: root.close() }
+    }
+
+    GlassWall {
+        id: panelGlass
+        active: Theme.isGlass("panels") && root.visible
+        screenName: root.screen?.name ?? ""
+        screenW: stage.width
+        screenH: stage.height
     }
 
     Stage {
@@ -120,8 +128,9 @@ PanelWindow {
             height: 760
             opacity: root.t
             radius: Theme.corner(44)
-            color: Theme.s1
-            border { width: 1; color: Theme.s2 }
+            color: panelGlass.ready ? "transparent" : Theme.surf("panels", false)
+            border { width: panelGlass.ready ? 0 : 1; color: Theme.rim("panels") }
+            Glass { wall: panelGlass; part: "panels"; rad: panel.radius; rx: panel.x; ry: panel.y; sw: stage.width; sh: stage.height }
             focus: true
             MouseArea { anchors.fill: parent }
 
@@ -194,7 +203,7 @@ PanelWindow {
                             width: Math.max(96, plab.implicitWidth + 32)
                             height: 44
                             radius: Theme.corner(22)
-                            color: on ? Theme.fg : Theme.s2
+                            color: on ? Theme.fg : Theme.tile("panels")
                             Behavior on color { ColorAnimation { duration: Theme.t } }
                             Lb {
                                 id: plab
@@ -218,7 +227,7 @@ PanelWindow {
                 width: 44
                 height: 44
                 radius: 22
-                color: root.killApplied ? Theme.fg : Theme.s2
+                color: root.killApplied ? Theme.fg : Theme.tile("panels")
                 Behavior on color { ColorAnimation { duration: Theme.t } }
                 Icon { anchors.centerIn: parent; text: Theme.state.vpnKill ? "\u{F099D}" : "\u{F099E}"; font.pixelSize: 20; color: root.killApplied ? Theme.ink : Theme.fg }
                 MouseArea { anchors.fill: parent; onClicked: Theme.state.vpnKill = !Theme.state.vpnKill } // не TapHandler: кольцо под ним тоже бы щёлкнуло
@@ -276,7 +285,7 @@ PanelWindow {
                                 width: mx.d
                                 height: mx.d
                                 radius: mx.d / 2
-                                color: lv === h ? Theme.fg : lv < h ? Theme.grey : Theme.s2
+                                color: lv === h ? Theme.fg : lv < h ? Theme.grey : Theme.isGlass("panels") ? Theme.fade(Theme.fg, 0.14) : Theme.s2
                             }
                         }
                     }
@@ -311,7 +320,7 @@ PanelWindow {
                         width: list.width
                         height: 52
                         radius: Theme.corner(26)
-                        color: index === root.cur ? Theme.s2 : Theme.fade(Theme.s2, 0)
+                        color: index === root.cur ? Theme.tile("panels") : Theme.fade(Theme.s2, 0)
                         Behavior on color { ColorAnimation { duration: Theme.t } }
 
                         Rectangle {
@@ -382,6 +391,7 @@ PanelWindow {
         }
     }
 
+    // velocidade: rótulo e número Doto
     component Stat: Column {
         property string k
         property string v

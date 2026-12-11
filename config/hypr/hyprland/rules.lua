@@ -42,16 +42,18 @@ hl.window_rule({
 
 hl.window_rule({ match = { tag = "float" }, float = true })
 
--- Opaque Apps (Terminal, Image Viewers, Creative Software, Games) as they prefer native transparency as required
+-- Opaque Apps (Image Viewers, Creative Software, Games) as they prefer native transparency as required
+-- kitty управляет своей прозрачностью сам (background_opacity в kitty.conf + Theme.apply)
 hl.window_rule({
     match = {
         class =
-        "kitty|equibop|org.quickshell|com.t3tools.T3Code|imv|swappy|krita|gimp|inkscape|darktable|resolve|kdenlive|shotcut|blender|godot|(steam_app_(default|[0-9]+))|gamescope",
+        "equibop|org.quickshell|com.t3tools.T3Code|imv|swappy|krita|gimp|inkscape|darktable|resolve|kdenlive|shotcut|blender|godot|(steam_app_(default|[0-9]+))|gamescope",
     },
     tag   = "+opaque_app",
 })
 
 hl.window_rule({ match = { tag = "opaque_app" }, opaque = true })
+hl.window_rule({ match = { class = "kitty" }, opacity = "1 override" })
 
 -- Sized & Centered Floaters
 hl.window_rule({ match = { class = "org.quickshell", title = "Rice" }, float = true, center = true }) -- переключатель шеллов
@@ -153,4 +155,4 @@ hl.layer_rule({ match = { namespace = "launcher" }, animation = "popin 80%", blu
 
 -- Shell: módulos animam a própria abertura; menu de energia tem fade suave
 hl.layer_rule({ match = { namespace = "glyph-power" }, animation = "fade" })
-hl.layer_rule({ match = { namespace = "glyph-(launcher|edge|island|quick|home|bar|caffeine|shot|clip|vpn|deck|prefs|hot|cal|wall|back)" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "glyph-(launcher|edge|island|quick|home|bar|caffeine|shot|clip|vpn|deck|deck-hot|prefs|hot|cal|wall|back|note)" }, no_anim = true })

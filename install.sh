@@ -10,7 +10,7 @@ BACKUP="$HOME/.dots-backup-$(date +%F_%H-%M-%S)"
 
 PACMAN=(
     # base
-    base-devel git curl jq python
+    base-devel git curl jq python python-gobject
     # sessão
     hyprland hypridle hyprsunset hyprpicker xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     sddm quickshell polkit-gnome gnome-keyring geoclue upower xdg-user-dirs
@@ -22,7 +22,7 @@ PACMAN=(
     # terminal e console
     kitty fish starship fastfetch btop lsd zoxide direnv
     # apps padrão e utilitários
-    nautilus pavucontrol
+    nautilus pavucontrol gtk3 # gtk-launch for Prefs → Apps
     discord distrobox obs-studio v4l2loopback-dkms obsidian
     # fontes, ícones e base GTK
     ttf-jetbrains-mono-nerd ttf-cascadia-code-nerd noto-fonts noto-fonts-cjk noto-fonts-emoji papirus-icon-theme adw-gtk-theme
