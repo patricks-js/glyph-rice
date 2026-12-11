@@ -11,7 +11,6 @@ Rectangle {
     id: root
     property string kind // "wifi" | "bt" | "" — закрыт
     signal touched       // любой клик внутри — панель приколота
-    signal portalRequested
 
     readonly property bool open: kind === "wifi" || kind === "bt"
     // что показано: закрыли — остаётся, пока список сжимается (Quick), иначе он пустел бы сразу
@@ -33,6 +32,17 @@ Rectangle {
         function onPairedChanged() { if (root.pend.paired) { root.pend.trusted = true; root.pend = null; } }
     }
     property string err
+    property string btBusyAddr: ""
+    Process {
+        id: btPairProc
+        property string lastOut: ""
+        stdout: StdioCollector { onStreamFinished: btPairProc.lastOut = text.trim() }
+        stderr: StdioCollector { onStreamFinished: if (text.trim()) btPairProc.lastOut = text.trim() }
+        onExited: code => {
+            root.btBusyAddr = "";
+            if (code !== 0 && btPairProc.lastOut) root.err = btPairProc.lastOut.split("\n").pop();
+        }
+    }
     // kind, не open: привязка open к этому сигналу может быть ещё не пересчитана, и первое открытие показывало bluetooth
     onKindChanged: { if (kind === "wifi" || kind === "bt") shown = kind; ask = null; err = ""; fl.contentY = 0; }
     onAskChanged: {
@@ -75,10 +85,17 @@ Rectangle {
                 if (pend === o) pend = null;
                 return o.cancelPair();
             }
-            if (!o.paired) { pend = o; return o.pair(); }
+            if (!o.paired) {
+                if (btPairProc.running) return;
+                btBusyAddr = o.address;
+                btPairProc.lastOut = "";
+                btPairProc.command = ["sh", "-c", '(timeout 12 bluetoothctl --agent NoInputNoOutput pair "$1" && bluetoothctl trust "$1" >/dev/null 2>&1 && timeout 12 bluetoothctl connect "$1") || (timeout 12 bluetoothctl connect "$1" && bluetoothctl trust "$1" >/dev/null 2>&1)', "sh", o.address];
+                btPairProc.running = true;
+                return;
+            }
             return o.connected ? o.disconnect() : o.connect();
         }
-        if (o.connected) return portal ? portalRequested() : o.disconnect();
+        if (o.connected) return o.disconnect();
         if (o.known || o.security === WifiSecurityType.Open || o.security === WifiSecurityType.Owe) return o.connect();
         ask = o;
     }
@@ -133,7 +150,7 @@ Rectangle {
                     required property var modelData
                     readonly property var o: modelData
                     readonly property bool on: o.connected
-                    readonly property bool busy: root.isWifi ? o.stateChanging : o.pairing || o.state === BluetoothDeviceState.Connecting || o.state === BluetoothDeviceState.Disconnecting
+                    readonly property bool busy: root.isWifi ? o.stateChanging : o.pairing || o.address === root.btBusyAddr || o.state === BluetoothDeviceState.Connecting || o.state === BluetoothDeviceState.Disconnecting
                     width: list.width
                     height: 56
                     radius: Theme.corner(28)

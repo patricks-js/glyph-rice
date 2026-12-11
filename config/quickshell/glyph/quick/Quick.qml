@@ -16,7 +16,6 @@ PanelWindow {
 
     signal powerRequested
     signal settingsRequested
-    signal portalRequested
 
     property bool open: false
     // peeked — открыта наведением на правый край (Hot): клавиатуру не забирает, курсор ушёл с панели — закрывается сама

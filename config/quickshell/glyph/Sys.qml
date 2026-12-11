@@ -7,7 +7,6 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
-import Quickshell.Wayland
 import qs.services
 import qs.settings
 
@@ -158,21 +157,12 @@ Singleton {
     // адаптеру нужно время после включения
     Timer { id: btResumeT; interval: 1500; onTriggered: { for (const d of Bluetooth.devices.values) if (root.btResume.includes(d.address) && !d.connected) d.connect(); } }
 
-    // ---- кофеин: не спать. Ингибитору нужно живое окно — невидимое 1×1 (0×0 не маппится в Wayland) ----
+    // ---- кофеин: не спать (systemd-inhibit --what=idle bloqueia o hypridle via logind) ----
     property bool caffeine: false
-    IdleInhibitor {
-        enabled: root.caffeine
-        window: PanelWindow {
-            visible: root.caffeine
-            anchors { top: true; left: true }
-            implicitWidth: 1
-            implicitHeight: 1
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "glyph-caffeine"
-            mask: Region {}
-        }
+    Process {
+        id: caffeineProc
+        running: root.caffeine
+        command: ["systemd-inhibit", "--what=idle", "--who=glyph", "--why=Caffeine mode", "--mode=block", "sleep", "infinity"]
     }
 
     // ---- vpn: NetBird ----
